@@ -68,12 +68,12 @@ impl Exprs {
             ExprTag::Variable => println!("Variable: {}", self.variables[node.payload() as usize]),
             ExprTag::Lambda => {
                 println!("Lambda");
-                self.traverse(self.children[(node.payload() + 0) as usize]);
+                self.traverse(self.children[(node.payload()) as usize]);
                 self.traverse(self.children[(node.payload() + 1) as usize])
             }
             ExprTag::Application => {
                 println!("Application");
-                self.traverse(self.children[(node.payload() + 0) as usize]);
+                self.traverse(self.children[(node.payload()) as usize]);
                 self.traverse(self.children[(node.payload() + 1) as usize])
             }
         }
