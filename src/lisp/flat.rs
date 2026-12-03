@@ -1,24 +1,12 @@
 //! A flat abstract syntax tree.
 
 #[derive(Clone, Copy, Debug)]
-pub enum Kind {
-    Atom,
-    List,
-}
-
-#[derive(Clone, Copy, Debug)]
 pub struct NodeId(u32);
 
 #[derive(Clone, Copy)]
-pub struct Node {
-    kind: Kind,
-    data: Data,
-}
-
-#[derive(Clone, Copy)]
-pub union Data {
-    atom: u32,
-    list: (u32, u32),
+pub enum Node {
+    Atom { atom: u32 },
+    List { start: u32, len: u32 },
 }
 
 pub struct Tree {
@@ -33,10 +21,7 @@ impl Tree {
         self.atoms.push(atom);
 
         let id = self.nodes.len() as u32;
-        self.nodes.push(Node {
-            kind: Kind::Atom,
-            data: Data { atom: index },
-        });
+        self.nodes.push(Node::Atom { atom: index });
         NodeId(id)
     }
 
@@ -45,10 +30,7 @@ impl Tree {
         self.children.extend_from_slice(exprs);
 
         let id = self.nodes.len() as u32;
-        self.nodes.push(Node {
-            kind: Kind::List,
-            data: Data { list: (start, len) },
-        });
+        self.nodes.push(Node::List { start, len });
         NodeId(id)
     }
 
@@ -64,20 +46,15 @@ impl Tree {
         &self.children[start as usize..start as usize + len as usize]
     }
 
-    pub fn traverse(&self, root: Node) {
-        match root.kind {
-            Kind::Atom => {
-                let atom = unsafe { root.data.atom };
+    pub fn traverse(&self, root: NodeId) {
+        match self.get_node(root) {
+            Node::Atom { atom } => {
                 println!("Atom: {}", self.atoms[atom as usize])
             }
-            Kind::List => {
-                let (start, len) = unsafe { root.data.list };
+            Node::List { start, len } => {
                 println!("List");
                 let exprs = self.get_list_children(start, len);
-                for &node in exprs {
-                    let node = self.get_node(node);
-                    self.traverse(node);
-                }
+                exprs.iter().for_each(|&e| self.traverse(e));
             }
         }
     }
